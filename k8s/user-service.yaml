@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: albumlog
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      containers:
+        - name: user-service
+          image: albumlog-user-service:latest
+          ports:
+            - containerPort: 4002
+          env:
+            - name: PORT
+              value: "4002"
+          envFrom:
+            - configMapRef:
+                name: albumlog-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: albumlog
+spec:
+  selector:
+    app: user-service
+  ports:
+    - port: 4002
+      targetPort: 4002

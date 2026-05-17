@@ -1,0 +1,13 @@
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - secret.yaml
+  - mongo.yaml
+  - api-gateway.yaml
+  - auth-service.yaml
+  - user-service.yaml
+  - review-service.yaml
+  - catalog-service.yaml
+  - media-service.yaml
+  - notification-service.yaml
+  - frontend.yaml

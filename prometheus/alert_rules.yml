@@ -1,0 +1,32 @@
+groups:
+  - name: app-alerts
+    rules:
+      - alert: ApiGatewayHighLatencyWarning
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="api-gateway"}[5m]))) > 0.8
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API gateway latency warning"
+          description: "P95 latency is above 800ms for 2 minutes."
+
+      - alert: ApiGatewayAvailabilityCritical
+        expr: (sum(rate(http_requests_total{job="api-gateway",status_code!~"5.."}[5m])) / sum(rate(http_requests_total{job="api-gateway"}[5m]))) < 0.99
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API gateway availability critical"
+          description: "API gateway successful request ratio is below 99% for 2 minutes."
+
+      - alert: ServiceDown
+        expr: up{job=~"api-gateway|auth-service|user-service|review-service|catalog-service|media-service|notification-service"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service down"
+          description: "{{ $labels.job }} has been down for 2 minutes."
+
+
+## while ($true) { curl.exe -s "http://localhost:8081/reviews/invalid-id" | Out-Null }

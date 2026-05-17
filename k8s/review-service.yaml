@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: review-service
+  namespace: albumlog
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: review-service
+  template:
+    metadata:
+      labels:
+        app: review-service
+    spec:
+      containers:
+        - name: review-service
+          image: albumlog-review-service:latest
+          ports:
+            - containerPort: 4003
+          env:
+            - name: PORT
+              value: "4003"
+          envFrom:
+            - configMapRef:
+                name: albumlog-config
+            - secretRef:
+                name: albumlog-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: review-service
+  namespace: albumlog
+spec:
+  selector:
+    app: review-service
+  ports:
+    - port: 4003
+      targetPort: 4003

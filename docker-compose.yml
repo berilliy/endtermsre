@@ -1,0 +1,129 @@
+services:
+  frontend:
+    build:
+      context: ./frontend/albumlog-front-main
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8081}
+    ports:
+      - "5173:80"
+    depends_on:
+      - api-gateway
+
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+    environment:
+      - PORT=8080
+      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:5173}
+      - AUTH_SERVICE_URL=http://auth-service:4001
+      - USER_SERVICE_URL=http://user-service:4002
+      - REVIEW_SERVICE_URL=http://review-service:4003
+      - CATALOG_SERVICE_URL=http://catalog-service:4004
+      - MEDIA_SERVICE_URL=http://media-service:4005
+      - NOTIFICATION_SERVICE_URL=http://notification-service:4006
+    ports:
+      - "8081:8080"
+    depends_on:
+      - auth-service
+      - user-service
+      - review-service
+      - catalog-service
+      - media-service
+      - notification-service
+
+  auth-service:
+    build:
+      context: ./services/auth-service
+    environment:
+      - PORT=4001
+      - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017/albumlog}
+      - JWT_SECRET=${JWT_SECRET:-change-me}
+    depends_on:
+      - mongo
+
+  user-service:
+    build:
+      context: ./services/user-service
+    environment:
+      - PORT=4002
+      - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017/albumlog}
+    depends_on:
+      - mongo
+
+  review-service:
+    build:
+      context: ./services/review-service
+    environment:
+      - PORT=4003
+      - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017/albumlog}
+      - JWT_SECRET=${JWT_SECRET:-change-me}
+    depends_on:
+      - mongo
+
+  catalog-service:
+    build:
+      context: ./services/catalog-service
+    environment:
+      - PORT=4004
+      - LASTFM_API_KEY=${LASTFM_API_KEY:-89eb74b244a1e79c252a051f0d012e0e}
+
+  media-service:
+    build:
+      context: ./services/media-service
+    environment:
+      - PORT=4005
+      - MEDIA_DIR=/data
+    volumes:
+      - ./media:/data:ro
+
+  notification-service:
+    build:
+      context: ./services/notification-service
+    environment:
+      - PORT=4006
+
+  mongo:
+    image: mongo:6
+    volumes:
+      - mongo_data:/data/db
+
+  prometheus:
+    image: prom/prometheus:latest
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+    depends_on:
+      - api-gateway
+      - auth-service
+      - user-service
+      - review-service
+      - catalog-service
+      - media-service
+      - notification-service
+      - node-exporter
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./.env
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    ports:
+      - "9100:9100"
+
+volumes:
+  grafana_data:
+  mongo_data:
